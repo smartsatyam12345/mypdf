@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subject-Wise PDF Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #f3f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    header {
+      background: #1d4ed8;
+      color: #ffffff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .header-top h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .btn-add-sub {
+      background: #ffffff;
+      color: #1d4ed8;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+    }
+
+    .subjects-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 16px 8px;
+      scrollbar-width: none;
+    }
+
+    .subjects-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .subject-chip {
+      flex: 0 0 auto;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .subject-chip.active {
+      background: #1d4ed8;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .chip-count {
+      background: rgba(0, 0, 0, 0.08);
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+    }
+
+    .subject-chip.active .chip-count {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .container {
+      padding: 12px 16px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .section-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-upload {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-del-sub {
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pdf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pdf-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .pdf-info {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .pdf-icon {
+      width: 42px;
+      height: 42px;
+      background: #fee2e2;
+      color: #dc2626;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .pdf-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pdf-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #0f172a;
+      word-break: break-word;
+      margin-bottom: 4px;
+    }
+
+    .pdf-meta {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .pdf-actions {
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid #f1f5f9;
+      padding-top: 10px;
+    }
+
+    .pdf-actions button {
+      flex: 1;
+      border: none;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-open {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .btn-download {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #dc2626;
+      flex: 0.6 !important;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: #ffffff;
+      border-radius: 12px;
+      color: #64748b;
+      border: 1px dashed #cbd5e1;
+    }
+
+    .empty-state p {
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+    }
+
+    /* Modal Styles */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 360px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-box h3 {
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+    }
+
+    .modal-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+
+    .modal-box input:focus {
+      border-color: #1d4ed8;
+    }
+
+    .modal-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-btns button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .btn-save {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 25px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1>My PDF Notes</h1>
+      <button class="btn-add-sub" id="openAddSubBtn">+ Subject</button>
+    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="PDF naam se search karein..." />
+  </header>
+
+  <div class="subjects-bar" id="subjectsBar"></div>
+
+  <main class="container">
+    <div class="section-header" id="sectionHeader" style="display: none;">
+      <div class="section-title" id="currentSubjectTitle">Subject</div>
+      <div class="section-actions">
+        <button class="btn-upload" id="uploadTriggerBtn">+ PDF Add</button>
+        <button class="btn-del-sub" id="deleteSubjectBtn">Delete</button>
+      </div>
+    </div>
+
+    <input type="file" id="pdfFileInput" accept="application/pdf,.pdf" multiple style="display: none;" />
+
+    <div class="pdf-list" id="pdfList"></div>
+  </main>
+
+  <!-- Add Subject Modal -->
+  <div class="modal-backdrop" id="addSubjectModal">
+    <div class="modal-box">
+      <h3>Naya Subject Add Karein</h3>
+      <input type="text" id="newSubjectInput" placeholder="Jaise: Maths, Hindi, Science..." />
+      <div class="modal-btns">
+        <button class="btn-cancel" id="cancelSubBtn">Cancel</button>
+        <button class="btn-save" id="saveSubBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-box">
+      <h3 id="confirmTitle">Confirm Delete</h3>
+      <p id="confirmMessage" style="font-size: 0.9rem; color: #475569; margin-bottom: 16px;"></p>
+      <div class="modal-btns">
+        <button class="btn-cancel" id="cancelConfirmBtn">Cancel</button>
+        <button class="btn-danger" id="okConfirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DB_NAME = "SubjectWisePDFManagerDB";
+    const DB_VERSION = 1;
+    let db = null;
+    let subjects = [];
+    let allPdfs = [];
+    let activeSubjectId = null;
+    let confirmCallback = null;
+
+    // IndexedDB open karein
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => {
+          const database = event.target.result;
+          if (!database.objectStoreNames.contains("subjects")) {
+            database.createObjectStore("subjects", { keyPath: "id" });
+          }
+          if (!database.objectStoreNames.contains("pdfs")) {
+            const pdfStore = database.createObjectStore("pdfs", { keyPath: "id" });
+            pdfStore.createIndex("subjectId", "subjectId", { unique: false });
+          }
+        };
+
+        request.onsuccess = (event) => {
+          db = event.target.result;
+          resolve(db);
+        };
+
+        request.onerror = (event) => reject(event.target.error);
+      });
+    }
+
+    function getAllFromStore(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const store = tx.objectStore(storeName);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function putInStore(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const store = tx.objectStore(storeName);
+        const req = store.put(item);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function deleteFromStore(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const store = tx.objectStore(storeName);
+        const req = store.delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    async function loadData() {
+      subjects = await getAllFromStore("subjects");
+      allPdfs = await getAllFromStore("pdfs");
+
+      // Pehli baar default subjects add karein
+      if (subjects.length === 0) {
+        const defaults = ["Hindi", "English", "Maths", "Science", "GK / Notes"];
+        for (let i = 0; i < defaults.length; i++) {
+          const sub = {
+            id: "sub_" + Date.now() + "_" + i,
+            name: defaults[i],
+            createdAt: Date.now() + i
+          };
+          await putInStore("subjects", sub);
+          subjects.push(sub);
+        }
+      }
+
+      subjects.sort((a, b) => a.createdAt - b.createdAt);
+
+      if (!activeSubjectId || !subjects.some(s => s.id === activeSubjectId)) {
+        activeSubjectId = subjects.length > 0 ? subjects[0].id : null;
+      }
+
+      renderSubjects();
+      renderPdfs();
+    }
+
+    function renderSubjects() {
+      const bar = document.getElementById("subjectsBar");
+      bar.innerHTML = "";
+
+      subjects.forEach(sub => {
+        const count = allPdfs.filter(p => p.subjectId === sub.id).length;
+        const chip = document.createElement("button");
+        chip.className = "subject-chip" + (sub.id === activeSubjectId ? " active" : "");
+        chip.innerHTML = `${escapeHtml(sub.name)} <span class="chip-count">${count}</span>`;
+        chip.onclick = () => {
+          activeSubjectId = sub.id;
+          renderSubjects();
+          renderPdfs();
+        };
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderPdfs() {
+      const listEl = document.getElementById("pdfList");
+      const headerEl = document.getElementById("sectionHeader");
+      const titleEl = document.getElementById("currentSubjectTitle");
+      const searchVal = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      if (!activeSubjectId) {
+        headerEl.style.display = "none";
+        listEl.innerHTML = `<div class="empty-state"><p>Koi subject nahi hai. Upar "+ Subject" par click karke naya subject banaiye.</p></div>`;
+        return;
+      }
+
+      const currentSub = subjects.find(s => s.id === activeSubjectId);
+      headerEl.style.display = "flex";
+      titleEl.textContent = currentSub ? currentSub.name : "PDFs";
+
+      let filtered = allPdfs.filter(p => p.subjectId === activeSubjectId);
+      if (searchVal) {
+        filtered = filtered.filter(p => p.name.toLowerCase().includes(searchVal));
+      }
+
+      filtered.sort((a, b) => b.createdAt - a.createdAt);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <p>${searchVal ? "Is naam ki koi PDF nahi mili." : "Is subject mein abhi koi PDF save nahi hai."}</p>
+            ${!searchVal ? '<button class="btn-upload" onclick="document.getElementById(\'pdfFileInput\').click()">+ Pehli PDF Add Karein</button>' : ""}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      filtered.forEach(pdf => {
+        const card = document.createElement("div");
+        card.className = "pdf-card";
+        card.innerHTML = `
+          <div class="pdf-info">
+            <div class="pdf-icon">PDF</div>
+            <div class="pdf-details">
+              <div class="pdf-name">${escapeHtml(pdf.name)}</div>
+              <div class="pdf-meta">${formatSize(pdf.size)} &bull; ${pdf.date}</div>
+            </div>
+          </div>
+          <div class="pdf-actions">
+            <button class="btn-open" data-id="${pdf.id}">Open</button>
+            <button class="btn-download" data-id="${pdf.id}">Download</button>
+            <button class="btn-delete" data-id="${pdf.id}">Delete</button>
+          </div>
+        `;
+
+        card.querySelector(".btn-open").onclick = () => openPdf(pdf);
+        card.querySelector(".btn-download").onclick = () => downloadPdf(pdf);
+        card.querySelector(".btn-delete").onclick = () => {
+          showConfirm(
+            "PDF Delete Karein?",
+            `"${pdf.name}" ko permanently delete karna chahte hain?`,
+            async () => {
+              await deleteFromStore("pdfs", pdf.id);
+              showToast("PDF delete ho gayi");
+              await loadData();
+            }
+          );
+        };
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function openPdf(pdf) {
+      const url = URL.createObjectURL(pdf.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    function downloadPdf(pdf) {
+      const url = URL.createObjectURL(pdf.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = pdf.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function showConfirm(title, message, onOk) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      confirmCallback = onOk;
+      document.getElementById("confirmModal").classList.add("show");
+    }
+
+    // Event Listeners
+    document.getElementById("openAddSubBtn").onclick = () => {
+      document.getElementById("newSubjectInput").value = "";
+      document.getElementById("addSubjectModal").classList.add("show");
+      document.getElementById("newSubjectInput").focus();
+    };
+
+    document.getElementById("cancelSubBtn").onclick = () => {
+      document.getElementById("addSubjectModal").classList.remove("show");
+    };
+
+    document.getElementById("saveSubBtn").onclick = async () => {
+      const name = document.getElementById("newSubjectInput").value.trim();
+      if (!name) return;
+
+      const newSub = {
+        id: "sub_" + Date.now(),
+        name: name,
+        createdAt: Date.now()
+      };
+      await putInStore("subjects", newSub);
+      activeSubjectId = newSub.id;
+      document.getElementById("addSubjectModal").classList.remove("show");
+      showToast("Subject add ho gaya");
+      await loadData();
+    };
+
+    document.getElementById("cancelConfirmBtn").onclick = () => {
+      document.getElementById("confirmModal").classList.remove("show");
+      confirmCallback = null;
+    };
+
+    document.getElementById("okConfirmBtn").onclick = async () => {
+      document.getElementById("confirmModal").classList.remove("show");
+      if (confirmCallback) {
+        await confirmCallback();
+        confirmCallback = null;
+      }
+    };
+
+    document.getElementById("deleteSubjectBtn").onclick = () => {
+      const currentSub = subjects.find(s => s.id === activeSubjectId);
+      if (!currentSub) return;
+
+      showConfirm(
+        "Subject Delete Karein?",
+        `"${currentSub.name}" aur iske andar ki saari PDFs delete ho jayengi.`,
+        async () => {
+          const subPdfs = allPdfs.filter(p => p.subjectId === activeSubjectId);
+          for (const p of subPdfs) {
+            await deleteFromStore("pdfs", p.id);
+          }
+          await deleteFromStore("subjects", activeSubjectId);
+          activeSubjectId = null;
+          showToast("Subject delete ho gaya");
+          await loadData();
+        }
+      );
+    };
+
+    document.getElementById("uploadTriggerBtn").onclick = () => {
+      document.getElementById("pdfFileInput").click();
+    };
+
+    document.getElementById("pdfFileInput").onchange = async (event) => {
+      const files = Array.from(event.target.files);
+      if (!files.length || !activeSubjectId) return;
+
+      let addedCount = 0;
+      for (const file of files) {
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+          continue;
+        }
+        const pdfObj = {
+          id: "pdf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          subjectId: activeSubjectId,
+          name: file.name,
+          size: file.size,
+          date: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
+          createdAt: Date.now(),
+          blob: file
+        };
+        await putInStore("pdfs", pdfObj);
+        addedCount++;
+      }
+
+      event.target.value = "";
+      if (addedCount > 0) {
+        showToast(`${addedCount} PDF save ho gayi`);
+        await loadData();
+      } else {
+        showToast("Sirf PDF file select karein");
+      }
+    };
+
+    document.getElementById("searchInput").oninput = renderPdfs;
+
+    // App start karein
+    openDB().then(loadData).catch(err => {
+      console.error(err);
+      showToast("Storage error aaya hai");
+    });
+  </script>
+</body>
+</html>
